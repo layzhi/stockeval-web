@@ -5,15 +5,28 @@ import './DCFForm.css';
 interface DCFFormProps {
   onSubmit: (data: DCFInput) => void;
   isLoading: boolean;
+  initialData?: Partial<DCFInput>;
 }
 
-const DCFForm = ({ onSubmit, isLoading }: DCFFormProps) => {
+const DCFForm = ({ onSubmit, isLoading, initialData }: DCFFormProps) => {
   const [initialInvestment, setInitialInvestment] = useState(100000);
   const [discountRate, setDiscountRate] = useState(0.10);
   const [growthRate, setGrowthRate] = useState(0.03);
   const [terminalGrowthRate, setTerminalGrowthRate] = useState(0.02);
   const [years, setYears] = useState(5);
   const [cashFlows, setCashFlows] = useState<number[]>([20000, 25000, 30000, 35000, 40000]);
+
+  // Auto-fill when initialData changes
+  useEffect(() => {
+    if (initialData) {
+      if (initialData.initialInvestment !== undefined) setInitialInvestment(initialData.initialInvestment);
+      if (initialData.discountRate !== undefined) setDiscountRate(initialData.discountRate);
+      if (initialData.growthRate !== undefined) setGrowthRate(initialData.growthRate);
+      if (initialData.terminalGrowthRate !== undefined) setTerminalGrowthRate(initialData.terminalGrowthRate);
+      if (initialData.years !== undefined) setYears(initialData.years);
+      if (initialData.cashFlows && initialData.cashFlows.length > 0) setCashFlows(initialData.cashFlows);
+    }
+  }, [initialData]);
 
   // Adjust cash flows array when years change
   useEffect(() => {

@@ -368,37 +368,123 @@ function AlphaVantageDashboard() {
     </>
   );
 
-  const renderTechnicalTab = () => (
-    <>
-      <div className="indicator-select-group">
-        <select
-          className="indicator-select"
-          value={selectedTechnical}
-          onChange={(e) => setSelectedTechnical(e.target.value)}
-        >
-          {TECHNICAL_INDICATORS.map((ind) => (
-            <option key={ind.id} value={ind.id}>
-              {ind.name}
-            </option>
-          ))}
-        </select>
-        <button className="search-btn" onClick={handleTechnicalFetch} disabled={loading || !symbol}>
-          Calculate
-        </button>
-      </div>
-      {technicalData && (
-        <div className="card">
-          <div className="card-header">
-            <span className="card-title">{selectedTechnical.toUpperCase()}</span>
-            <span className="card-subtitle">{symbol.toUpperCase()}</span>
-          </div>
-          <pre style={{ color: '#fff', background: 'rgba(0,0,0,0.2)', padding: '1rem', borderRadius: '8px', overflow: 'auto', maxHeight: '400px' }}>
-            {JSON.stringify(technicalData, null, 2)}
-          </pre>
+  const renderTechnicalTab = () => {
+    // Parse technical data into formatted table
+    const parseTechnicalData = () => {
+      if (!technicalData) return null;
+      
+      // Find the technical analysis key (e.g., "Technical Analysis: SMA")
+      const analysisKey = Object.keys(technicalData).find(key => 
+        key.startsWith('Technical Analysis:') || key.includes('Technical Analysis')
+      );
+      
+      if (!analysisKey) return null;
+      
+      const analysisData = technicalData[analysisKey];
+      if (!analysisData || typeof analysisData !== 'object') return null;
+      
+      // Get dates sorted in descending order (most recent first)
+      const dates = Object.keys(analysisData).sort((a, b) => 
+        new Date(b).getTime() - new Date(a).getTime()
+      );
+      
+      // Take only the 20 most recent entries
+      return dates.slice(0, 20).map(date => ({
+        date,
+        ...analysisData[date]
+      }));
+    };
+    
+    const formattedData = parseTechnicalData();
+    const metaData = technicalData?.['Meta Data'];
+    
+    return (
+      <>
+        <div className="indicator-select-group">
+          <select
+            className="indicator-select"
+            value={selectedTechnical}
+            onChange={(e) => setSelectedTechnical(e.target.value)}
+          >
+            {TECHNICAL_INDICATORS.map((ind) => (
+              <option key={ind.id} value={ind.id}>
+                {ind.name}
+              </option>
+            ))}
+          </select>
+          <button className="search-btn" onClick={handleTechnicalFetch} disabled={loading || !symbol}>
+            Calculate
+          </button>
         </div>
-      )}
-    </>
-  );
+        
+        {metaData && (
+          <div className="card" style={{ marginBottom: '1rem' }}>
+            <div className="card-header">
+              <span className="card-title">{metaData['2: Indicator'] || selectedTechnical.toUpperCase()}</span>
+              <span className="card-subtitle">{metaData['1: Symbol'] || symbol.toUpperCase()}</span>
+            </div>
+            <div className="data-grid">
+              <div className="data-item">
+                <div className="data-label">Interval</div>
+                <div className="data-value">{metaData['4: Interval'] || 'daily'}</div>
+              </div>
+              <div className="data-item">
+                <div className="data-label">Time Period</div>
+                <div className="data-value">{metaData['5: Time Period'] || '14'}</div>
+              </div>
+              <div className="data-item">
+                <div className="data-label">Series Type</div>
+                <div className="data-value">{metaData['6: Series Type'] || 'close'}</div>
+              </div>
+              <div className="data-item">
+                <div className="data-label">Last Refreshed</div>
+                <div className="data-value">{metaData['3: Last Refreshed'] || 'N/A'}</div>
+              </div>
+            </div>
+          </div>
+        )}
+        
+        {formattedData && formattedData.length > 0 && (
+          <div className="card">
+            <div className="card-header">
+              <span className="card-title">Recent Values</span>
+              <span className="card-subtitle">Last 20 data points</span>
+            </div>
+            <table className="time-series-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  {Object.keys(formattedData[0]).filter(k => k !== 'date').map(key => (
+                    <th key={key}>{key}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {formattedData.map((item, idx) => (
+                  <tr key={idx}>
+                    <td>{item.date}</td>
+                    {Object.entries(item).filter(([k]) => k !== 'date').map(([key, value]) => (
+                      <td key={key}>{formatNumber(value as string)}</td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        
+        {technicalData && !formattedData && (
+          <div className="card">
+            <div className="card-header">
+              <span className="card-title">{selectedTechnical.toUpperCase()}</span>
+              <span className="card-subtitle">{symbol.toUpperCase()}</span>
+            </div>
+            <p style={{ color: 'rgba(255,255,255,0.6)', padding: '1rem' }}>Unable to parse indicator data</p>
+          </div>
+        )}
+      </>
+    );
+  };
 
   const renderCryptoTab = () => (
     <>
@@ -460,7 +546,7 @@ function AlphaVantageDashboard() {
       </header>
 
       <nav className="nav-tabs">
-        {(['stocks', 'fundamentals', 'commodities', 'economic', 'technical', 'crypto'] as TabType[]).map((tab) => (
+        {(['stocks', 'technical', 'fundamentals', 'commodities', 'economic', 'crypto'] as TabType[]).map((tab) => (
           <button
             key={tab}
             className={`nav-tab ${activeTab === tab ? 'active' : ''}`}

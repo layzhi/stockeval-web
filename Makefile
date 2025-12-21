@@ -11,9 +11,12 @@ build:
 
 # Run the application
 run:
-	@go run cmd/api/main.go &
-	@npm install --prefer-offline --no-fund --prefix ./frontend
-	@npm run dev --prefix ./frontend
+	@echo "Starting full stack... (Ctrl+C to stop)"
+	@# Run in a single shell to manage processes
+	@bash -c "trap 'kill 0' SIGINT SIGTERM EXIT; \
+	go run cmd/api/main.go & \
+	npm install --prefer-offline --no-fund --prefix ./frontend && \
+	npm run dev --prefix ./frontend"
 # Create DB container
 docker-run:
 	@if docker compose up --build 2>/dev/null; then \

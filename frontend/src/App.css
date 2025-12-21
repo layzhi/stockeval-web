@@ -1,124 +1,176 @@
-/* App Layout CSS */
 
-#root {
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 0;
-  text-align: center;
-}
-
-body {
-  background-color: #1a1a2e;
-  color: #1f2937;
-  font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
-  margin: 0;
-  padding: 0;
-}
-
-/* Main Navigation */
-.main-nav {
-  display: flex;
-  gap: 0.5rem;
-  padding: 1rem 2rem;
-  background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 100%);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-  position: sticky;
-  top: 0;
-  z-index: 100;
-}
-
-.main-nav-btn {
-  padding: 0.75rem 1.5rem;
-  border: none;
-  background: rgba(255, 255, 255, 0.05);
-  color: rgba(255, 255, 255, 0.7);
-  font-size: 0.95rem;
-  font-weight: 500;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: all 0.3s ease;
-}
-
-.main-nav-btn:hover {
-  background: rgba(255, 255, 255, 0.1);
-  color: #fff;
-}
-
-.main-nav-btn.active {
-  background: linear-gradient(135deg, #e94560, #f39c12);
-  color: #fff;
-}
-
-.app-wrapper {
-  min-height: 100vh;
-}
-
-/* DCF View Styles */
-.App {
+/* Base Layout */
+.app-container {
   max-width: 1200px;
   margin: 0 auto;
-  padding: 2rem;
+  padding: 0 1rem 2rem;
+  color: var(--text-primary);
 }
 
-.app-header {
-  margin-bottom: 3rem;
+.dashboard-header {
+  text-align: center;
+  margin: 2rem 0;
 }
-
-.app-header h1 {
-  font-size: 2.5rem;
-  font-weight: 800;
-  background: linear-gradient(315deg, #e94560 25%, #f39c12);
+.dashboard-header h1 {
+  background: var(--grad-main);
   -webkit-background-clip: text;
   background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: transparent;
+  font-size: 2.5rem;
   margin-bottom: 0.5rem;
 }
 
-.app-header p {
-  color: rgba(255, 255, 255, 0.6);
-  font-size: 1.1rem;
+/* Navigation */
+.main-nav {
+  display: flex;
+  justify-content: center;
+  gap: 1rem;
+  margin-bottom: 2rem;
+  flex-wrap: wrap;
 }
-
-.app-main {
-  display: grid;
-  grid-template-columns: minmax(300px, 400px) 1fr;
-  gap: 2rem;
-  align-items: start;
-}
-
-@media (max-width: 768px) {
-  .app-main {
-    grid-template-columns: 1fr;
-  }
-  
-  .main-nav {
-    flex-direction: column;
-    padding: 1rem;
-  }
-  
-  .main-nav-btn {
-    width: 100%;
-    text-align: center;
-  }
-}
-
-.error-message {
-  background: rgba(233, 69, 96, 0.1);
-  border: 1px solid rgba(233, 69, 96, 0.3);
-  color: #e94560;
-  padding: 1rem;
-  border-radius: 8px;
-  margin-bottom: 1rem;
-}
-
-.empty-state {
+.nav-btn {
+  background: var(--bg-hover);
+  border: 1px solid var(--border-color);
+  padding: 0.75rem 1.5rem;
+  border-radius: var(--radius);
+  color: var(--text-secondary);
+  font-weight: 500;
+  transition: all 0.2s;
   display: flex;
   align-items: center;
-  justify-content: center;
-  height: 300px;
-  background: rgba(255, 255, 255, 0.05);
-  border-radius: 12px;
-  color: rgba(255, 255, 255, 0.5);
-  border: 2px dashed rgba(255, 255, 255, 0.1);
+  gap: 0.5rem;
+}
+.nav-btn:hover, .nav-btn.active {
+  background: var(--bg-card);
+  border-color: var(--primary);
+  color: var(--primary);
+  box-shadow: 0 4px 12px rgba(233, 69, 96, 0.15);
 }
 
+/* Components */
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius);
+  padding: 1.5rem;
+  margin-bottom: 1rem;
+}
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 1.5rem;
+}
+.card-header h2, .card-header h3 { margin: 0; }
+
+.input-group {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+.input-group input, .input-group select {
+  background: var(--bg-input);
+  border: 1px solid var(--border-color);
+  color: white;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius);
+  flex: 1;
+}
+.input-group input:focus {
+  border-color: var(--primary);
+  outline: none;
+}
+
+.btn-primary {
+  background: var(--grad-main);
+  color: white;
+  border: none;
+  padding: 0.75rem 1.5rem;
+  border-radius: var(--radius);
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.btn-secondary {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius);
+}
+
+/* Tabs */
+.sub-tabs {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1.5rem;
+  border-bottom: 1px solid var(--border-color);
+  padding-bottom: 0.5rem;
+}
+.sub-tabs button {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  padding: 0.5rem 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+}
+.sub-tabs button.active {
+  color: var(--primary);
+  border-bottom-color: var(--primary);
+}
+
+/* Grid Layouts */
+.metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 1rem;
+}
+.metric-box {
+  background: var(--bg-dark);
+  padding: 1rem;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+}
+.metric-box label {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-bottom: 0.25rem;
+}
+.metric-box span {
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+/* Text Utilities */
+.text-success { color: #4ade80; }
+.text-danger { color: #f87171; }
+.text-muted { color: var(--text-muted); }
+
+/* Layouts */
+.full-width { width: 100%; }
+.grid-layout { display: grid; grid-template-columns: 200px 1fr; gap: 1.5rem; }
+.sidebar-list { display: flex; flex-direction: column; gap: 0.5rem; }
+.sidebar-list button { text-align: left; padding: 0.75rem; background: var(--bg-input); border: 1px solid transparent; color: var(--text-secondary); border-radius: 8px; }
+.sidebar-list button.active { background: var(--bg-card); border-color: var(--primary); color: var(--primary); }
+
+.data-table { width: 100%; border-collapse: collapse; }
+.data-table th, .data-table td { text-align: left; padding: 0.75rem; border-bottom: 1px solid var(--border-color); }
+.data-table th { color: var(--text-muted); font-weight: 500; }
+
+.empty-state { text-align: center; padding: 3rem; color: var(--text-muted); border: 2px dashed var(--border-color); border-radius: var(--radius); }
+.price-large { font-size: 2rem; font-weight: 700; }
+
+.loading-bar { height: 3px; background: var(--grad-main); width: 100%; animation: load 1s infinite; }
+@keyframes load { 0% { width: 0; opacity: 1; } 100% { width: 100%; opacity: 0; } }
+
+/* Utility */
+.mt-4 { margin-top: 1rem; }
+.mt-6 { margin-top: 1.5rem; }
+.mx-auto { margin-left: auto; margin-right: auto; }
+.max-w-lg { max-width: 32rem; }

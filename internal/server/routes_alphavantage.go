@@ -6,9 +6,28 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+// avClientRequired is middleware that checks if the Alpha Vantage client is initialized.
+func (s *Server) avClientRequired() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		if s.avClient == nil {
+			c.JSON(http.StatusServiceUnavailable, gin.H{
+				"error":   "Alpha Vantage API is not configured",
+				"message": "Please set ALPHAVANTAGE_API_KEY environment variable",
+			})
+			c.Abort()
+			return
+		}
+		c.Next()
+	}
+}
+
 // setupAlphaVantageRoutes sets up the routes for Alpha Vantage API.
 func (s *Server) setupAlphaVantageRoutes(r *gin.Engine) {
 	avGroup := r.Group("/api/alphavantage")
+	
+	// Add middleware to check if client is configured
+	avGroup.Use(s.avClientRequired())
+	
 	{
 		// Core Stocks
 		stocksGroup := avGroup.Group("/stocks")

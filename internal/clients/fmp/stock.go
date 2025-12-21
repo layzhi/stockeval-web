@@ -1,16 +1,17 @@
 package fmp
 
 import (
+	"context"
 	"fmt"
 	"net/url"
 )
 
 // GetCompanyProfile fetches the company profile for a given symbol.
-func (c *Client) GetCompanyProfile(symbol string) (*CompanyProfile, error) {
+func (s *CompanyService) GetCompanyProfile(ctx context.Context, symbol string) (*CompanyProfile, error) {
 	endpoint := fmt.Sprintf("%s/profile/%s", baseURL, symbol)
 	var profiles []CompanyProfile
 	
-	if err := c.ExecuteRequest(endpoint, &profiles); err != nil {
+	if err := s.client.ExecuteRequestCached(ctx, endpoint, &profiles); err != nil {
 		return nil, err
 	}
 
@@ -22,13 +23,13 @@ func (c *Client) GetCompanyProfile(symbol string) (*CompanyProfile, error) {
 }
 
 // SearchCompany searches for companies by query string.
-func (c *Client) SearchCompany(query string) ([]SearchResult, error) {
+func (s *CompanyService) SearchCompany(ctx context.Context, query string) ([]Symbol, error) {
 	// safely escape the query
 	safeQuery := url.QueryEscape(query)
-	endpoint := fmt.Sprintf("%s/search?query=%s&limit=10", baseURL, safeQuery)
+	endpoint := fmt.Sprintf("%s/search-symbol?query=%s&limit=10", stableURL, safeQuery)
 	
-	var results []SearchResult
-	if err := c.ExecuteRequest(endpoint, &results); err != nil {
+	var results []Symbol
+	if err := s.client.ExecuteRequest(ctx, endpoint, &results); err != nil {
 		return nil, err
 	}
 

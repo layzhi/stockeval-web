@@ -11,6 +11,7 @@ import (
 
 	"stockeval-web/internal/clients/alphavantage"
 	"stockeval-web/internal/clients/fmp"
+	"stockeval-web/internal/clients/yahoo"
 	"stockeval-web/internal/config"
 	"stockeval-web/internal/database"
 )
@@ -21,6 +22,7 @@ type Server struct {
 	db        database.Service
 	fmpClient *fmp.Client
 	avClient  *alphavantage.Client
+	yahooClient *yahoo.Client
 }
 
 func NewServer() *http.Server {
@@ -58,6 +60,7 @@ func NewServer() *http.Server {
 		db:        database.New(),
 		fmpClient: fmpClient,
 		avClient:  avClient,
+		yahooClient: yahoo.NewClient(),
 	}
 
 	// Declare Server config

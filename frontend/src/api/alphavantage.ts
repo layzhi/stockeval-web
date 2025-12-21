@@ -48,6 +48,7 @@ export interface CompanyOverview {
   AssetType: string;
   Name: string;
   Description: string;
+  CIK: string;
   Exchange: string;
   Currency: string;
   Country: string;

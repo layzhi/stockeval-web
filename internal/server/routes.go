@@ -16,7 +16,7 @@ func (s *Server) RegisterRoutes() http.Handler {
 
 	allowedOrigins := os.Getenv("ALLOWED_ORIGINS")
 	if allowedOrigins == "" {
-		allowedOrigins = "http://localhost:5173"
+		allowedOrigins = "http://localhost:5173,http://localhost:5174,http://localhost:5175"
 	}
 
 	r.Use(cors.New(cors.Config{
@@ -44,6 +44,9 @@ func (s *Server) RegisterRoutes() http.Handler {
 	// Register Alpha Vantage routes
 	s.setupAlphaVantageRoutes(r)
 
+	// Register Yahoo routes
+	s.setupYahooRoutes(r)
+
 	return r
 }
 
@@ -65,7 +68,7 @@ func (s *Server) getCompanyProfileHandler(c *gin.Context) {
 		return
 	}
 
-	profile, err := s.fmpClient.GetCompanyProfile(symbol)
+	profile, err := s.fmpClient.Company.GetCompanyProfile(c.Request.Context(), symbol)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
@@ -81,7 +84,7 @@ func (s *Server) searchCompanyHandler(c *gin.Context) {
 		return
 	}
 
-	results, err := s.fmpClient.SearchCompany(query)
+	results, err := s.fmpClient.Company.SearchCompany(c.Request.Context(), query)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
@@ -99,7 +102,7 @@ func (s *Server) get13FHandler(c *gin.Context) {
 		return
 	}
 
-	filings, err := s.fmpClient.Get13F(cik, date)
+	filings, err := s.fmpClient.Institutional.Get13F(c.Request.Context(), cik, date)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
