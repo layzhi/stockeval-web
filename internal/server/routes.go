@@ -2,21 +2,28 @@ package server
 
 import (
 	"net/http"
+	"os"
+	"strings"
 
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 
-	"stackeval-web/internal/logic" // Import the new logic package
+	"stockeval-web/internal/logic" // Import the new logic package
 )
 
 func (s *Server) RegisterRoutes() http.Handler {
 	r := gin.Default()
 
+	allowedOrigins := os.Getenv("ALLOWED_ORIGINS")
+	if allowedOrigins == "" {
+		allowedOrigins = "http://localhost:5173"
+	}
+
 	r.Use(cors.New(cors.Config{
-		AllowOrigins:     []string{"*"}, // Temporarily allow all origins for debugging
+		AllowOrigins:     strings.Split(allowedOrigins, ","),
 		AllowMethods:     []string{"GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"},
 		AllowHeaders:     []string{"Accept", "Authorization", "Content-Type"},
-		AllowCredentials: true, // Enable cookies/auth
+		AllowCredentials: true,
 		ExposeHeaders:    []string{"Content-Length"},
 	}))
 

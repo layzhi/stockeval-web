@@ -1,4 +1,4 @@
-module stackeval-web
+module stockeval-web
 
 go 1.25.5
 

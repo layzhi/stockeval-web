@@ -9,7 +9,7 @@ import (
 
 	_ "github.com/joho/godotenv/autoload"
 
-	"stackeval-web/internal/database"
+	"stockeval-web/internal/database"
 )
 
 type Server struct {

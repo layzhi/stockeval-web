@@ -1,4 +1,4 @@
-# Project stackeval-web
+# Project stockeval-web
 
 This project is a web application that provides Discounted Cash Flow (DCF) calculation capabilities and allows for fetching placeholder stock data. The backend is built with Go using the Gin web framework, and it connects to a MySQL database. The frontend (located in the `./frontend` directory) interacts with these backend services.
 
@@ -23,8 +23,17 @@ BLUEPRINT_DB_USERNAME=myuser
 BLUEPRINT_DB_PORT=3306
 BLUEPRINT_DB_HOST=localhost
 PORT=8080
+ALLOWED_ORIGINS=http://localhost:5173,https://myapp.com
 ```
 Note: `godotenv/autoload` is used, so ensure your `.env` file is present at the root.
+
+### Frontend Configuration
+
+The frontend uses `VITE_API_BASE_URL` to connect to the backend. You can create a `.env` file in the `frontend` directory:
+
+```dotenv
+VITE_API_BASE_URL=http://localhost:8080
+```
 
 ## MakeFile Commands
 

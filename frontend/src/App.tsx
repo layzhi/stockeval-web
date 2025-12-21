@@ -1,74 +1,53 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import './App.css';
-
-interface DCFResult {
-  npv: number;
-  discountedCashFlows: number[];
-  terminalValue: number;
-  totalValue: number;
-}
+import { calculateDCF, type DCFResult, type DCFInput } from './api/client';
+import DCFForm from './components/DCFForm';
+import ResultCard from './components/ResultCard';
 
 function App() {
   const [dcfResult, setDcfResult] = useState<DCFResult | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState<boolean>(true);
+  const [loading, setLoading] = useState<boolean>(false);
 
-  useEffect(() => {
-    const fetchDcf = async () => {
-      try {
-        const response = await fetch('http://localhost:8080/api/logic/dcf', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            initialInvestment: 100000,
-            cashFlows: [20000, 25000, 30000, 35000, 40000],
-            discountRate: 0.10,
-            growthRate: 0.03,
-            terminalGrowthRate: 0.02,
-            years: 5,
-          }),
-        });
-
-        if (!response.ok) {
-          throw new Error(`HTTP error! status: ${response.status}`);
-        }
-
-        const data: DCFResult = await response.json();
-        setDcfResult(data);
-      } catch (e: any) {
-        setError(e.message);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchDcf();
-  }, []);
+  const handleCalculate = async (input: DCFInput) => {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await calculateDCF(input);
+      setDcfResult(data);
+    } catch (e: any) {
+      setError(e.message);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <div className="App">
-      <h1>Discounted Cash Flow (DCF) Analysis</h1>
-      {loading && <p>Loading DCF analysis...</p>}
-      {error && <p style={{ color: 'red' }}>Error: {error}</p>}
-      {dcfResult && (
-        <div>
-          <h2>DCF Result:</h2>
-          <p>Net Present Value (NPV): {dcfResult.npv.toFixed(2)}</p>
-          <p>Total Value: {dcfResult.totalValue.toFixed(2)}</p>
-          <h3>Discounted Cash Flows:</h3>
-          <ul>
-            {dcfResult.discountedCashFlows.map((cf, index) => (
-              <li key={index}>Year {index + 1}: {cf.toFixed(2)}</li>
-            ))}
-          </ul>
-          <p>Terminal Value: {dcfResult.terminalValue.toFixed(2)}</p>
+      <header className="app-header">
+        <h1>StockEval</h1>
+        <p>Advanced Discounted Cash Flow Analysis</p>
+      </header>
+
+      <main className="app-main">
+        <div className="input-section">
+          <DCFForm onSubmit={handleCalculate} isLoading={loading} />
         </div>
-      )}
-      {!loading && !dcfResult && !error && (
-        <p>No DCF data available.</p>
-      )}
+
+        <div className="result-section">
+          {error && <div className="error-message">Error: {error}</div>}
+          
+          {dcfResult ? (
+            <ResultCard result={dcfResult} />
+          ) : (
+            !loading && !error && (
+              <div className="empty-state">
+                <p>Enter financial inputs to calculate valuation</p>
+              </div>
+            )
+          )}
+        </div>
+      </main>
     </div>
   );
 }
