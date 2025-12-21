@@ -1,6 +1,6 @@
 module stockeval-web
 
-go 1.25.5
+go 1.24.0
 
 require (
 	github.com/gin-contrib/cors v1.7.6
@@ -9,6 +9,7 @@ require (
 	github.com/joho/godotenv v1.5.1
 	github.com/testcontainers/testcontainers-go v0.40.0
 	github.com/testcontainers/testcontainers-go/modules/mysql v0.40.0
+	golang.org/x/time v0.14.0
 )
 
 require (

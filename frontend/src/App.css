@@ -3,14 +3,61 @@
 #root {
   max-width: 1280px;
   margin: 0 auto;
-  padding: 2rem;
+  padding: 0;
   text-align: center;
 }
 
 body {
-  background-color: #f3f4f6;
+  background-color: #1a1a2e;
   color: #1f2937;
   font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
+  margin: 0;
+  padding: 0;
+}
+
+/* Main Navigation */
+.main-nav {
+  display: flex;
+  gap: 0.5rem;
+  padding: 1rem 2rem;
+  background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 100%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.main-nav-btn {
+  padding: 0.75rem 1.5rem;
+  border: none;
+  background: rgba(255, 255, 255, 0.05);
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 0.95rem;
+  font-weight: 500;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.main-nav-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+
+.main-nav-btn.active {
+  background: linear-gradient(135deg, #e94560, #f39c12);
+  color: #fff;
+}
+
+.app-wrapper {
+  min-height: 100vh;
+}
+
+/* DCF View Styles */
+.App {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 2rem;
 }
 
 .app-header {
@@ -20,7 +67,7 @@ body {
 .app-header h1 {
   font-size: 2.5rem;
   font-weight: 800;
-  background: -webkit-linear-gradient(315deg, #646cff 25%, #9333ea);
+  background: linear-gradient(315deg, #e94560 25%, #f39c12);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -28,7 +75,7 @@ body {
 }
 
 .app-header p {
-  color: #6b7280;
+  color: rgba(255, 255, 255, 0.6);
   font-size: 1.1rem;
 }
 
@@ -43,11 +90,22 @@ body {
   .app-main {
     grid-template-columns: 1fr;
   }
+  
+  .main-nav {
+    flex-direction: column;
+    padding: 1rem;
+  }
+  
+  .main-nav-btn {
+    width: 100%;
+    text-align: center;
+  }
 }
 
 .error-message {
-  background-color: #fee2e2;
-  color: #b91c1c;
+  background: rgba(233, 69, 96, 0.1);
+  border: 1px solid rgba(233, 69, 96, 0.3);
+  color: #e94560;
   padding: 1rem;
   border-radius: 8px;
   margin-bottom: 1rem;
@@ -58,8 +116,9 @@ body {
   align-items: center;
   justify-content: center;
   height: 300px;
-  background: white;
+  background: rgba(255, 255, 255, 0.05);
   border-radius: 12px;
-  color: #9ca3af;
-  border: 2px dashed #e5e7eb;
+  color: rgba(255, 255, 255, 0.5);
+  border: 2px dashed rgba(255, 255, 255, 0.1);
 }
+

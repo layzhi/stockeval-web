@@ -3,8 +3,35 @@ import './App.css';
 import { calculateDCF, type DCFResult, type DCFInput } from './api/client';
 import DCFForm from './components/DCFForm';
 import ResultCard from './components/ResultCard';
+import { AlphaVantageDashboard } from './components/alphavantage';
 
-function App() {
+type ViewType = 'dcf' | 'alphavantage';
+
+interface NavigationProps {
+  activeView: ViewType;
+  onViewChange: (view: ViewType) => void;
+}
+
+function Navigation({ activeView, onViewChange }: NavigationProps) {
+  return (
+    <nav className="main-nav">
+      <button
+        className={`main-nav-btn ${activeView === 'dcf' ? 'active' : ''}`}
+        onClick={() => onViewChange('dcf')}
+      >
+        DCF Calculator
+      </button>
+      <button
+        className={`main-nav-btn ${activeView === 'alphavantage' ? 'active' : ''}`}
+        onClick={() => onViewChange('alphavantage')}
+      >
+        Alpha Vantage
+      </button>
+    </nav>
+  );
+}
+
+function DCFView() {
   const [dcfResult, setDcfResult] = useState<DCFResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
@@ -15,8 +42,9 @@ function App() {
     try {
       const data = await calculateDCF(input);
       setDcfResult(data);
-    } catch (e: any) {
-      setError(e.message);
+    } catch (e: unknown) {
+      const errorMessage = e instanceof Error ? e.message : 'An error occurred';
+      setError(errorMessage);
     } finally {
       setLoading(false);
     }
@@ -48,6 +76,18 @@ function App() {
           )}
         </div>
       </main>
+    </div>
+  );
+}
+
+function App() {
+  const [activeView, setActiveView] = useState<ViewType>('dcf');
+
+  return (
+    <div className="app-wrapper">
+      <Navigation activeView={activeView} onViewChange={setActiveView} />
+      {activeView === 'dcf' && <DCFView />}
+      {activeView === 'alphavantage' && <AlphaVantageDashboard />}
     </div>
   );
 }

@@ -8,7 +8,7 @@ import (
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 
-	"stockeval-web/internal/logic" // Import the new logic package
+	"stockeval-web/internal/logic"
 )
 
 func (s *Server) RegisterRoutes() http.Handler {
@@ -28,11 +28,21 @@ func (s *Server) RegisterRoutes() http.Handler {
 	}))
 
 	r.GET("/", s.HelloWorldHandler)
-
 	r.GET("/health", s.healthHandler)
 
 	// Register logic-related routes
-	s.setupLogicRoutes(r) // Call the new setupLogicRoutes method
+	s.setupLogicRoutes(r)
+
+	// Register FMP routes
+	fmpGroup := r.Group("/api/fmp")
+	{
+		fmpGroup.GET("/profile/:symbol", s.getCompanyProfileHandler)
+		fmpGroup.GET("/search", s.searchCompanyHandler)
+		fmpGroup.GET("/13f/:cik", s.get13FHandler)
+	}
+
+	// Register Alpha Vantage routes
+	s.setupAlphaVantageRoutes(r)
 
 	return r
 }
@@ -46,6 +56,56 @@ func (s *Server) HelloWorldHandler(c *gin.Context) {
 
 func (s *Server) healthHandler(c *gin.Context) {
 	c.JSON(http.StatusOK, s.db.Health())
+}
+
+func (s *Server) getCompanyProfileHandler(c *gin.Context) {
+	symbol := c.Param("symbol")
+	if symbol == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "symbol is required"})
+		return
+	}
+
+	profile, err := s.fmpClient.GetCompanyProfile(symbol)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, profile)
+}
+
+func (s *Server) searchCompanyHandler(c *gin.Context) {
+	query := c.Query("q")
+	if query == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "query param 'q' is required"})
+		return
+	}
+
+	results, err := s.fmpClient.SearchCompany(query)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, results)
+}
+
+func (s *Server) get13FHandler(c *gin.Context) {
+	cik := c.Param("cik")
+	date := c.Query("date")
+
+	if cik == "" || date == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "cik and date query param are required"})
+		return
+	}
+
+	filings, err := s.fmpClient.Get13F(cik, date)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, filings)
 }
 
 // setupLogicRoutes sets up the routes related to DCF calculation and stock data.
@@ -82,8 +142,7 @@ func (s *Server) stockHandler(c *gin.Context) {
 		return
 	}
 
-	// Placeholder for FetchStockData - as it was not implemented in stock_web
-	// In a real scenario, this would involve an external API call or database lookup.
+	// Placeholder for FetchStockData
 	stockData, err := s.fetchStockData(symbol)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
@@ -94,14 +153,11 @@ func (s *Server) stockHandler(c *gin.Context) {
 }
 
 // fetchStockData is a placeholder function for fetching stock data.
-// It should be replaced with actual implementation (e.g., calling an external API).
 func (s *Server) fetchStockData(symbol string) (map[string]interface{}, error) {
-	// For now, just return dummy data
 	return map[string]interface{}{
 		"symbol":  symbol,
 		"price":   123.45,
 		"company": "Placeholder Company",
 		"currency": "USD",
-	},
-	nil
+	}, nil
 }
