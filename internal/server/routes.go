@@ -13,10 +13,11 @@ func (s *Server) RegisterRoutes() http.Handler {
 	r := gin.Default()
 
 	r.Use(cors.New(cors.Config{
-		AllowOrigins:     []string{"http://localhost:5173"}, // Add your frontend URL
+		AllowOrigins:     []string{"*"}, // Temporarily allow all origins for debugging
 		AllowMethods:     []string{"GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"},
 		AllowHeaders:     []string{"Accept", "Authorization", "Content-Type"},
 		AllowCredentials: true, // Enable cookies/auth
+		ExposeHeaders:    []string{"Content-Length"},
 	}))
 
 	r.GET("/", s.HelloWorldHandler)
@@ -94,5 +95,6 @@ func (s *Server) fetchStockData(symbol string) (map[string]interface{}, error) {
 		"price":   123.45,
 		"company": "Placeholder Company",
 		"currency": "USD",
-	}, nil
+	},
+	nil
 }
