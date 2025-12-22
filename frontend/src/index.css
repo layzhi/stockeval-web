@@ -235,3 +235,33 @@ input:focus { border-color: var(--primary); }
 ::-webkit-scrollbar { width: 8px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+
+/* Utilities */
+.mb-2 { margin-bottom: 0.5rem; }
+.mb-4 { margin-bottom: 1rem; }
+.mt-4 { margin-top: 1rem; }
+.text-center { text-align: center; }
+.text-right { text-align: right; }
+.w-full { width: 100%; }
+
+.center-flex {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.sub-tabs.center-tabs {
+  justify-content: center;
+}
+
+.text-small { font-size: 0.85rem; }
+.price-large { font-size: 2rem; font-weight: 700; }
+
+.unit { font-size: 0.9rem; color: var(--text-muted); margin-left: 0.4rem; font-weight: 400; }
+
+.spin { animation: spin 1s linear infinite; }
+@keyframes spin { 100% { transform: rotate(360deg); } }
+
+.max-width-md { max-width: 400px; margin: 0 auto; }
+.center-card { margin: 2rem auto; }

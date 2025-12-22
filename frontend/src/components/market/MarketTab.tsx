@@ -10,6 +10,7 @@ import {
 import { Package, TrendingUp, Bitcoin, RefreshCw } from 'lucide-react';
 import { AreaChart, Area, Tooltip, ResponsiveContainer } from 'recharts';
 import Skeleton from '../ui/Skeleton';
+import './MarketTab.css'; // Import custom CSS
 
 function formatNum(value: string | number): string {
   if (!value) return 'N/A';
@@ -106,28 +107,23 @@ const MarketTab = () => {
 
     return (
         <div className="dashboard-tab">
-           <div className="sub-tabs justify-center mb-6">
+           <div className="sub-tabs center-tabs mb-4">
              <button className={subTab === 'commodities' ? 'active':''} onClick={() => setSubTab('commodities')}><Package size={16}/> Commodities</button>
              <button className={subTab === 'economic' ? 'active':''} onClick={() => setSubTab('economic')}><TrendingUp size={16}/> Economic</button>
              <button className={subTab === 'crypto' ? 'active':''} onClick={() => setSubTab('crypto')}><Bitcoin size={16}/> Crypto</button>
            </div>
            
-           {/* Global Loading Bar Removed, using local skeletons */}
-           {error && <div className="error-msg text-center mb-4">{error}</div>}
+           {error && <div className="error-msg">{error}</div>}
 
-           <div className="tab-content max-w-4xl mx-auto">
-               {/* Grid Layout for Selection & Display */}
+           <div className="tab-content">
+               {/* Layout using CSS Grid instead of Tailwind */}
                {(subTab === 'commodities' || subTab === 'economic') && (
-                   <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                       <div className="sidebar-list card p-2 h-fit">
+                   <div className="market-grid">
+                       <div className="sidebar-list">
                            {(subTab === 'commodities' ? COMMODITIES : ECONOMIC_INDICATORS).map(c => (
                                <button 
                                  key={c.id} 
-                                 className={`w-full text-left p-2 rounded mb-1 transition-colors ${
-                                    (subTab === 'commodities' ? selectedCommodity : selectedEconomic) === c.id 
-                                    ? 'bg-primary text-white' 
-                                    : 'hover:bg-white/10 text-muted'
-                                 }`} 
+                                 className={(subTab === 'commodities' ? selectedCommodity : selectedEconomic) === c.id ? 'active' : ''}
                                  onClick={() => subTab === 'commodities' ? handleCommodityFetch(c.id) : handleEconomicFetch(c.id)}
                                >
                                    {c.name}
@@ -135,33 +131,33 @@ const MarketTab = () => {
                            ))}
                        </div>
                        
-                       <div className="main-panel md:col-span-3">
+                       <div className="main-panel">
                            {/* Data Display Card with Skeletons */}
                            {loading ? (
                                 <div className="card text-center">
-                                    <h2 className="text-2xl mb-2 flex justify-center"><Skeleton width={200} /></h2>
-                                    <div className="flex justify-center mb-4"><Skeleton width={150} height={32} /></div>
+                                    <h2 className="mb-2 center-flex"><Skeleton width={200} /></h2>
+                                    <div className="center-flex mb-4"><Skeleton width={150} height={32} /></div>
                                     <Skeleton height={150} />
-                                    <div className="mt-4 flex justify-center"><Skeleton width={100} variant="text" /></div>
+                                    <div className="mt-4 center-flex"><Skeleton width={100} variant="text" /></div>
                                 </div>
                             ) : (subTab === 'commodities' ? commodityData : economicData) ? (
                                <div className="card text-center">
-                                   <h2 className="text-2xl mb-2">
+                                   <h2 className="mb-2">
                                        {(subTab === 'commodities' ? commodityData : economicData)?.name}
                                    </h2>
-                                   <span className="text-xl font-mono text-secondary">
+                                   <span className="price-large text-secondary">
                                        {formatNum((subTab === 'commodities' ? commodityData : economicData)?.data[0]?.value || 0)} 
-                                       <span className="text-sm text-muted ml-2">{(subTab === 'commodities' ? commodityData : economicData)?.unit}</span>
+                                       <span className="unit">{(subTab === 'commodities' ? commodityData : economicData)?.unit}</span>
                                    </span>
                                    
                                    {renderMiniChart((subTab === 'commodities' ? commodityData : economicData)?.data || [], '#4CC9F0')}
 
-                                   <div className="mt-4 text-xs text-muted">
+                                   <div className="mt-4 text-small text-muted">
                                        Latest: {(subTab === 'commodities' ? commodityData : economicData)?.data[0]?.date}
                                    </div>
                                </div>
                            ) : (
-                               <div className="empty-state h-full flex items-center justify-center border-2 border-dashed border-white/10 rounded-lg">
+                               <div className="empty-state">
                                    Select an item to visualize trends
                                </div>
                            )}
@@ -170,21 +166,21 @@ const MarketTab = () => {
                )}
 
                {subTab === 'crypto' && (
-                   <div className="card center-card max-w-md mx-auto">
+                   <div className="card center-card max-width-md">
                        <h3>Crypto Exchange Rate</h3>
-                       <div className="input-group mb-6">
+                       <div className="input-group-crypto">
                            <input value={cryptoFrom} onChange={e => setCryptoFrom(e.target.value.toUpperCase())} placeholder="BTC" className="text-center"/>
-                           <span className="text-muted p-2">to</span>
+                           <span className="text-muted">to</span>
                            <input value={cryptoTo} onChange={e => setCryptoTo(e.target.value.toUpperCase())} placeholder="USD" className="text-center"/>
                        </div>
-                       <button className="btn-primary w-full" onClick={handleCryptoFetch} disabled={loading}>
-                           <RefreshCw size={16} className={loading?'animate-spin':''}/> Get Rate
+                       <button className="btn-primary w-full center-flex" onClick={handleCryptoFetch} disabled={loading}>
+                           <RefreshCw size={16} className={loading?'spin':''}/> Get Rate
                        </button>
                        
                        {cryptoRate?.['Realtime Currency Exchange Rate'] && (
-                           <div className="rate-display mt-8 text-center p-6 bg-black/20 rounded-xl border border-white/5">
-                               <div className="text-sm text-muted mb-2">Current Rate</div>
-                               <h2 className="text-4xl font-bold text-success">
+                           <div className="rate-display text-center">
+                               <div className="text-small text-muted mb-2">Current Rate</div>
+                               <h2 className="price-large text-success">
                                    {formatNum(cryptoRate['Realtime Currency Exchange Rate']['5. Exchange Rate'])}
                                </h2>
                                <span className="text-muted">{cryptoTo}</span>

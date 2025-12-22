@@ -27,6 +27,8 @@
   border-radius: 6px;
   font-size: 1rem;
   transition: border-color 0.2s;
+  color: #111827; /* Dark text for white background */
+  background-color: #ffffff; /* Explicit white background */
 }
 
 .form-group input:focus {
@@ -72,6 +74,8 @@
   padding: 0.5rem;
   border: 1px solid #e5e7eb;
   border-radius: 4px;
+  color: #111827;
+  background-color: #ffffff;
 }
 
 .submit-btn {
