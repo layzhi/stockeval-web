@@ -4,10 +4,11 @@ import { useStock } from '../../context/StockContext';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, BarChart, Bar, AreaChart, Area } from 'recharts';
 import { fetchYahooHistory } from '../../api/yahoo';
 import { 
-  fetchTechnicalIndicator,
   fetchEarnings,
   fetchRealtimeOptions
 } from '../../api/alphavantage';
+import { calculateSMA, calculateEMA, calculateRSI } from '../../utils/technicals';
+import Skeleton from '../ui/Skeleton';
 import { Search, Activity, BookOpen, TrendingUp, DollarSign, Layers, Calendar, Info } from 'lucide-react';
 
 function formatNum(value: string | number): string {
@@ -33,10 +34,10 @@ const TECHNICAL_INDICATORS = [
 const StocksTab = () => {
   const { 
     symbol, 
-    quote, overview, 
+    quote, yahooQuote, overview, 
     income, balance, cashFlow,
     searchStock, fetchFinancials, 
-    loading, error 
+    loadingYahoo, loadingOverview, error 
   } = useStock();
 
   const [activeTab, setActiveTab] = useState<SubTab>('quote');
@@ -59,6 +60,25 @@ const StocksTab = () => {
   // Sync internal search term with global symbol if changed externally
   useEffect(() => { setSearchTerm(symbol); }, [symbol]);
 
+  // Auto-fetch data when switching tabs (FIX: Moved from Render to Effect)
+  useEffect(() => {
+    if (!symbol || loadingLocal) return;
+
+    if (activeTab === 'history' && !yahooData) {
+      handleHistoryFetch();
+    } else if (activeTab === 'earnings' && !earningsData) {
+      handleEarningsFetch();
+    } else if (activeTab === 'options' && !optionsData) {
+      handleOptionsFetch();
+    } else if (activeTab === 'technical' && !technicalData) {
+      handleTechnicalFetch();
+    } else if (activeTab === 'earnings' && !earningsData) {
+      handleEarningsFetch();
+    } else if (activeTab === 'options' && !optionsData) {
+      handleOptionsFetch();
+    }
+  }, [activeTab, symbol]);
+
   const handleSearch = () => {
     searchStock(searchTerm.toUpperCase());
     // Reset local data
@@ -70,9 +90,7 @@ const StocksTab = () => {
 
   // --- Handlers ---
   const handleHistoryFetch = async () => {
-    if (!symbol) return;
     setLoadingLocal(true);
-    setYahooData(null);
     try {
       const data = await fetchYahooHistory(symbol);
       setYahooData(data);
@@ -84,8 +102,32 @@ const StocksTab = () => {
     setLoadingLocal(true);
     setTechnicalData(null);
     try {
-      const data = await fetchTechnicalIndicator(selectedTechnical, symbol);
-      setTechnicalData(data);
+      // Ensure we have history data first
+      let history = yahooData;
+      if (!history) {
+         history = await fetchYahooHistory(symbol);
+         setYahooData(history);
+      }
+
+      if (!history?.candles) throw new Error("No history data for technicals");
+
+      let dataPoints: {date: string, value: number}[] = [];
+      const period = 20; // Default period
+
+      if (selectedTechnical === 'sma') {
+        dataPoints = calculateSMA(history.candles, period);
+      } else if (selectedTechnical === 'ema') {
+        dataPoints = calculateEMA(history.candles, period);
+      } else if (selectedTechnical === 'rsi') {
+        dataPoints = calculateRSI(history.candles, 14);
+      }
+
+      // Format for Recharts (reverse to show latest on right if Chart expects it, 
+      // but usually Recharts wants chronological. My Chart config says reverse() so I'll match format)
+      // The previous API returned { "2023-01-01": { SMA: "100" } } map.
+      // My local util returns array. I need to adapt the RENDERER to handle array directly.
+      setTechnicalData(dataPoints);
+
     } catch (e: any) { console.error(e); } finally { setLoadingLocal(false); }
   };
 
@@ -95,7 +137,6 @@ const StocksTab = () => {
   };
 
   const handleEarningsFetch = async () => {
-    if (!symbol || earningsData) return;
     setLoadingLocal(true);
     try {
       const data = await fetchEarnings(symbol);
@@ -104,7 +145,6 @@ const StocksTab = () => {
   };
 
   const handleOptionsFetch = async () => {
-    if (!symbol || optionsData) return;
     setLoadingLocal(true);
     try {
       const data = await fetchRealtimeOptions(symbol);
@@ -114,32 +154,63 @@ const StocksTab = () => {
 
   // --- Renderers ---
   const renderQuote = () => {
-    if (!quote?.['Global Quote']) return <div className="empty-state">Search for a symbol to begin</div>;
-    const q = quote['Global Quote'];
-    const change = parseFloat(q['09. change']);
+    const hasYahoo = !!yahooQuote;
+    const hasAV = quote?.['Global Quote'];
+
+    // If we have NO data and we are loading MAIN data, show empty/loading
+    if (!hasYahoo && !hasAV && loadingYahoo) return <div className="loading-bar"></div>;
+    if (!hasYahoo && !hasAV && !loadingYahoo) return <div className="empty-state">Search for a symbol to begin</div>;
+    
+    // Default to Yahoo for speed
+    const currentPrice = hasYahoo ? yahooQuote?.price : parseFloat(hasAV ? quote['Global Quote']['05. price'] : '0');
+    const change = hasYahoo ? yahooQuote?.change : parseFloat(hasAV ? quote['Global Quote']['09. change'] : '0');
+    const changePerc = hasYahoo ? yahooQuote?.change_percent + '%' : (hasAV ? quote['Global Quote']['10. change percent'] : '-');
+    const volume = hasYahoo ? yahooQuote?.volume : (hasAV ? quote['Global Quote']['06. volume'] : '-');
+    const open = hasYahoo ? yahooQuote?.open : (hasAV ? quote['Global Quote']['02. open'] : '-');
+    const high = hasYahoo ? yahooQuote?.high : (hasAV ? quote['Global Quote']['03. high'] : '-');
+    const low = hasYahoo ? yahooQuote?.low : (hasAV ? quote['Global Quote']['04. low'] : '-');
+    const prevClose = hasYahoo ? yahooQuote?.prev_close : (hasAV ? quote['Global Quote']['08. previous close'] : '-');
+
+    // Use Yahoo for extended metrics if available (PE, Market Cap)
+    const mCap = hasYahoo ? yahooQuote?.market_cap : '-';
+    const pe = hasYahoo ? yahooQuote?.pe : '-';
+    
+    // Color logic
+    const isPositive = (change || 0) >= 0;
+
     return (
       <div className="card">
         <div className="card-header">
            <div>
-             <h2>{q['01. symbol']}</h2>
-             <span className="text-muted">Stock Quote</span>
+             <h2>{symbol || yahooQuote?.symbol}</h2>
+             <span className="text-muted">Stock Quote {hasYahoo ? '(Real-time Yahoo)' : '(delayed)'}</span>
            </div>
-           <div className={`price-large ${change >= 0 ? 'text-success' : 'text-danger'}`}>
-             ${formatNum(q['05. price'])}
+           <div className={`price-large ${isPositive ? 'text-success' : 'text-danger'}`}>
+             ${formatNum(currentPrice || 0)}
            </div>
         </div>
         <div className="metrics-grid">
            <div className="metric-box">
              <label>Change</label>
-             <span className={change >= 0 ? 'text-success' : 'text-danger'}>
-               {change >= 0 ? '+' : ''}{formatNum(change)} ({q['10. change percent']})
+             <span className={isPositive ? 'text-success' : 'text-danger'}>
+               {isPositive ? '+' : ''}{formatNum(change || 0)} ({changePerc})
              </span>
            </div>
-           <div className="metric-box"><label>Volume</label><span>{formatNum(q['06. volume'])}</span></div>
-           <div className="metric-box"><label>Open</label><span>${formatNum(q['02. open'])}</span></div>
-           <div className="metric-box"><label>High</label><span>${formatNum(q['03. high'])}</span></div>
-           <div className="metric-box"><label>Low</label><span>${formatNum(q['04. low'])}</span></div>
-           <div className="metric-box"><label>Prev Close</label><span>${formatNum(q['08. previous close'])}</span></div>
+           <div className="metric-box"><label>Volume</label><span>{formatNum(volume || 0)}</span></div>
+           <div className="metric-box"><label>Open</label><span>${formatNum(open || 0)}</span></div>
+           <div className="metric-box"><label>High</label><span>${formatNum(high || 0)}</span></div>
+           <div className="metric-box"><label>Low</label><span>${formatNum(low || 0)}</span></div>
+           <div className="metric-box"><label>Prev Close</label><span>${formatNum(prevClose || 0)}</span></div>
+           
+           {/* Extended Metrics from Yahoo */}
+           {hasYahoo && (
+             <>
+                <div className="metric-box"><label>Market Cap</label><span>{formatNum(mCap)}</span></div>
+                <div className="metric-box"><label>PE Ratio</label><span>{formatNum(pe)}</span></div>
+                <div className="metric-box"><label>52W High</label><span>{formatNum(yahooQuote?.fifty_two_high || 0)}</span></div>
+                <div className="metric-box"><label>52W Low</label><span>{formatNum(yahooQuote?.fifty_two_low || 0)}</span></div>
+             </>
+           )}
         </div>
       </div>
     );
@@ -147,8 +218,24 @@ const StocksTab = () => {
 
   const renderFinancials = () => {
     const data = financialsType === 'income' ? income : financialsType === 'balance' ? balance : cashFlow;
-    const isMissing = !data && !loading;
+    const isMissing = !data && !loadingOverview;
 
+    if (loadingOverview && !data) {
+      return (
+        <div className="financials-section">
+           <div className="controls mb-4 flex gap-2">
+             {[1,2,3].map(i => <Skeleton key={i} width={100} height={36} />)}
+           </div>
+           <div className="card">
+              <h3><Skeleton width={150} /></h3>
+              <div className="flex flex-col gap-4 mt-4">
+                 {[1,2,3,4,5].map(i => <Skeleton key={i} height={40} />)}
+              </div>
+           </div>
+        </div>
+      );
+    }
+    
     return (
     <div className="financials-section">
       <div className="controls mb-4 flex gap-2">
@@ -186,7 +273,6 @@ const StocksTab = () => {
   )};
 
   const renderEarnings = () => {
-    if (!earningsData && !loadingLocal) handleEarningsFetch();
     return (
     <div className="earnings-section">
         {loadingLocal && !earningsData && <div className="loading-bar"></div>}
@@ -212,7 +298,6 @@ const StocksTab = () => {
   )};
 
   const renderOptions = () => {
-    if (!optionsData && !loadingLocal) handleOptionsFetch();
     return (
     <div className="options-section">
        {loadingLocal && !optionsData && <div className="loading-bar"></div>}
@@ -251,13 +336,12 @@ const StocksTab = () => {
             onKeyPress={e => e.key === 'Enter' && handleSearch()}
             placeholder="Enter Symbol (e.g. NVDA)..."
           />
-          <button className="btn-primary" onClick={handleSearch} disabled={loading}>
+          <button className="btn-primary" onClick={handleSearch} disabled={loadingYahoo || loadingOverview}>
             <Search size={18} /> Search
           </button>
         </div>
       </div>
 
-      {loading && <div className="loading-bar"></div>}
       {error && <div className="error-msg">{error}</div>}
 
       <div className="sub-tabs overflow-x-auto">
@@ -276,7 +360,6 @@ const StocksTab = () => {
         {activeTab === 'technical' && (
           <div className="technical-section">
             <div className="controls mb-4">
-               {/* Improved Dropdown with Descriptions */}
                <div className="flex flex-col gap-2">
                   <div className="flex gap-2">
                     <select className="p-2 border rounded bg-transparent text-white" value={selectedTechnical} onChange={e => setSelectedTechnical(e.target.value)}>
@@ -284,7 +367,6 @@ const StocksTab = () => {
                     </select>
                     <button className="btn-secondary" onClick={handleTechnicalFetch}>Update</button>
                   </div>
-                  {/* UX improvement: Alert/Description for the indicator */}
                   <div className="info-box p-3 bg-blue-900/20 border border-blue-500/30 rounded flex items-start gap-2">
                       <Info size={16} className="text-blue-400 mt-1" />
                       <small className="text-blue-100">
@@ -300,7 +382,7 @@ const StocksTab = () => {
                 <div className="card full-width">
                    <div style={{ height: 400, width: '100%' }}>
                       <ResponsiveContainer>
-                        <LineChart data={Object.keys(technicalData['Technical Analysis: ' + selectedTechnical.toUpperCase()] || {}).slice(0,50).map(k => ({date: k, value: parseFloat(technicalData['Technical Analysis: ' + selectedTechnical.toUpperCase()][k][selectedTechnical.toUpperCase()])})).reverse()}>
+                        <LineChart data={technicalData}>
                            <CartesianGrid strokeDasharray="3 3" stroke="var(--border-color)" />
                            <XAxis dataKey="date" />
                            <YAxis domain={['auto', 'auto']} />
@@ -317,7 +399,6 @@ const StocksTab = () => {
         
         {activeTab === 'history' && (
            <div className="history-section">
-             {!yahooData && !loadingLocal && handleHistoryFetch()}
              {loadingLocal && !yahooData && <div className="loading-bar"></div>}
              {yahooData && (
                 <div className="card full-width">
@@ -344,16 +425,21 @@ const StocksTab = () => {
            </div>
         )}
 
-        {activeTab === 'fundamentals' && overview && (
+        {activeTab === 'fundamentals' && (
           <div className="card">
-            <h2>{overview.Name}</h2>
-            <p className="text-muted">{overview.Description}</p>
-            <div className="metrics-grid mt-4">
-               <div className="metric-box"><label>Sector</label><span>{overview.Sector}</span></div>
-               <div className="metric-box"><label>Industry</label><span>{overview.Industry}</span></div>
-               <div className="metric-box"><label>PE Ratio</label><span>{overview.PERatio}</span></div>
-               <div className="metric-box"><label>Market Cap</label><span>${formatNum(overview.MarketCapitalization)}</span></div>
-            </div>
+            {loadingOverview && !overview && <div className="loading-spinner">Loading Company Profile...</div>}
+            {overview && (
+                <>
+                <h2>{overview.Name}</h2>
+                <p className="text-muted">{overview.Description}</p>
+                <div className="metrics-grid mt-4">
+                  <div className="metric-box"><label>Sector</label><span>{overview.Sector}</span></div>
+                  <div className="metric-box"><label>Industry</label><span>{overview.Industry}</span></div>
+                  <div className="metric-box"><label>PE Ratio</label><span>{overview.PERatio}</span></div>
+                  <div className="metric-box"><label>Market Cap</label><span>${formatNum(overview.MarketCapitalization)}</span></div>
+                </div>
+                </>
+            )}
           </div>
         )}
 

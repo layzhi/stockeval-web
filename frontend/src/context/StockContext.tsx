@@ -9,12 +9,14 @@ import {
   fetchBalanceSheet,
   fetchCashFlow
 } from '../api/alphavantage';
+import { fetchYahooQuote, type YahooQuote } from '../api/yahoo';
 
 interface StockState {
   symbol: string;
   setSymbol: (s: string) => void;
   // Core Data
   quote: QuoteResponse | null;
+  yahooQuote: YahooQuote | null; // NEW: Fast Yahoo Data
   overview: CompanyOverview | null;
   // Financials
   income: any;
@@ -25,7 +27,8 @@ interface StockState {
   fetchFinancials: (type: 'income' | 'balance' | 'cash') => Promise<void>;
   reset: () => void;
   // Status
-  loading: boolean;
+  loadingYahoo: boolean;
+  loadingOverview: boolean;
   error: string | null;
 }
 
@@ -34,17 +37,20 @@ const StockContext = createContext<StockState | undefined>(undefined);
 export const StockProvider = ({ children }: { children: ReactNode }) => {
   const [symbol, setSymbol] = useState('');
   const [quote, setQuote] = useState<QuoteResponse | null>(null);
+  const [yahooQuote, setYahooQuote] = useState<YahooQuote | null>(null);
   const [overview, setOverview] = useState<CompanyOverview | null>(null);
   
   const [income, setIncome] = useState<any>(null);
   const [balance, setBalance] = useState<any>(null);
   const [cashFlow, setCashFlow] = useState<any>(null);
 
-  const [loading, setLoading] = useState(false);
+  const [loadingYahoo, setLoadingYahoo] = useState(false);
+  const [loadingOverview, setLoadingOverview] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const reset = () => {
     setQuote(null);
+    setYahooQuote(null);
     setOverview(null);
     setIncome(null);
     setBalance(null);
@@ -54,31 +60,46 @@ export const StockProvider = ({ children }: { children: ReactNode }) => {
 
   const searchStock = async (sym: string) => {
     if (!sym) return;
-    setLoading(true);
-    reset(); // Clear old data
-    setSymbol(sym); // Update symbol state immediately
-    
+    // Reset
+    reset(); 
+    setError(null);
+    setSymbol(sym);
+
+    // 1. Fast Path: Yahoo
+    setLoadingYahoo(true);
+    fetchYahooQuote(sym)
+      .then(yq => {
+         setYahooQuote(yq);
+         setLoadingYahoo(false);
+      })
+      .catch(e => {
+         console.error("Yahoo Quote failed", e);
+         setLoadingYahoo(false);
+      });
+
+    // 2. Slow Path: Alpha Vantage
+    setLoadingOverview(true);
     try {
-      const [q, o] = await Promise.all([
+       const [q, o] = await Promise.all([
         fetchStockQuote(sym),
         fetchCompanyOverview(sym)
       ]);
       
-      // Validation
       const resp = q as any;
-      if (!q || (!q['Global Quote'] && !resp['Note'])) {
-        throw new Error(`Symbol '${sym}' not found`);
-      }
       if (resp['Note']) {
-         throw new Error("API Rate Limit Reached. Please wait 1 minute.");
+         // Rate limit handling (silent or notification)
+         console.warn("AV Rate Limit");
       }
       
       setQuote(q);
       setOverview(o);
     } catch (err: any) {
-      setError(err.message || "Failed to fetch stock data");
+      // Only set main error if BOTH failed? 
+      // Ideally we still show partial data.
+      console.error("AV Fetch failed", err);
+      if (!yahooQuote) setError(err.message || "Failed to fetch stock data");
     } finally {
-      setLoading(false);
+      setLoadingOverview(false);
     }
   };
 
@@ -105,10 +126,10 @@ export const StockProvider = ({ children }: { children: ReactNode }) => {
   return (
     <StockContext.Provider value={{
       symbol, setSymbol,
-      quote, overview,
+      quote, yahooQuote, overview,
       income, balance, cashFlow,
       searchStock, fetchFinancials, reset,
-      loading, error
+      loadingYahoo, loadingOverview, error
     }}>
       {children}
     </StockContext.Provider>

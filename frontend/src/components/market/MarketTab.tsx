@@ -1,5 +1,5 @@
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { 
   fetchCommodity, 
   fetchEconomicIndicator, 
@@ -9,6 +9,7 @@ import {
 } from '../../api/alphavantage';
 import { Package, TrendingUp, Bitcoin, RefreshCw } from 'lucide-react';
 import { AreaChart, Area, Tooltip, ResponsiveContainer } from 'recharts';
+import Skeleton from '../ui/Skeleton';
 
 function formatNum(value: string | number): string {
   if (!value) return 'N/A';
@@ -17,8 +18,6 @@ function formatNum(value: string | number): string {
   return num.toLocaleString(undefined, { maximumFractionDigits: 2 });
 }
 
-// ... (KEEP CONSTANTS SAME as previous file, truncated for brevity implies I should include them or import)
-// To ensure file correctness, I will include them.
 const COMMODITIES = [
   { id: 'wti', name: 'Crude Oil (WTI)' },
   { id: 'brent', name: 'Crude Oil (Brent)' },
@@ -26,8 +25,8 @@ const COMMODITIES = [
   { id: 'copper', name: 'Copper' },
   { id: 'wheat', name: 'Wheat' },
   { id: 'corn', name: 'Corn' },
-  { id: 'gold', name: 'Gold' }, // Added Gold
-  { id: 'silver', name: 'Silver' }, // Added Silver
+  { id: 'gold', name: 'Gold' },
+  { id: 'silver', name: 'Silver' },
 ];
 
 const ECONOMIC_INDICATORS = [
@@ -54,6 +53,11 @@ const MarketTab = () => {
     const [cryptoRate, setCryptoRate] = useState<any>(null);
     const [cryptoFrom, setCryptoFrom] = useState('BTC');
     const [cryptoTo, setCryptoTo] = useState('USD');
+
+    // Initial Fetch
+    useEffect(() => {
+        handleCommodityFetch('wti');
+    }, []);
 
     const handleCommodityFetch = async (id: string) => {
         setSelectedCommodity(id);
@@ -108,7 +112,7 @@ const MarketTab = () => {
              <button className={subTab === 'crypto' ? 'active':''} onClick={() => setSubTab('crypto')}><Bitcoin size={16}/> Crypto</button>
            </div>
            
-           {loading && <div className="loading-bar"/>}
+           {/* Global Loading Bar Removed, using local skeletons */}
            {error && <div className="error-msg text-center mb-4">{error}</div>}
 
            <div className="tab-content max-w-4xl mx-auto">
@@ -132,8 +136,15 @@ const MarketTab = () => {
                        </div>
                        
                        <div className="main-panel md:col-span-3">
-                           {/* Data Display Card */}
-                           {(subTab === 'commodities' ? commodityData : economicData) ? (
+                           {/* Data Display Card with Skeletons */}
+                           {loading ? (
+                                <div className="card text-center">
+                                    <h2 className="text-2xl mb-2 flex justify-center"><Skeleton width={200} /></h2>
+                                    <div className="flex justify-center mb-4"><Skeleton width={150} height={32} /></div>
+                                    <Skeleton height={150} />
+                                    <div className="mt-4 flex justify-center"><Skeleton width={100} variant="text" /></div>
+                                </div>
+                            ) : (subTab === 'commodities' ? commodityData : economicData) ? (
                                <div className="card text-center">
                                    <h2 className="text-2xl mb-2">
                                        {(subTab === 'commodities' ? commodityData : economicData)?.name}
@@ -143,7 +154,6 @@ const MarketTab = () => {
                                        <span className="text-sm text-muted ml-2">{(subTab === 'commodities' ? commodityData : economicData)?.unit}</span>
                                    </span>
                                    
-                                   {/* Visual Chart instead of Table */}
                                    {renderMiniChart((subTab === 'commodities' ? commodityData : economicData)?.data || [], '#4CC9F0')}
 
                                    <div className="mt-4 text-xs text-muted">

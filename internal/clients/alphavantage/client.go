@@ -6,10 +6,11 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
-	"sync"
 	"time"
 
 	"golang.org/x/time/rate"
+
+	"stockeval-web/internal/cache"
 )
 
 const baseURL = "https://www.alphavantage.co/query"
@@ -20,15 +21,9 @@ type Client struct {
 	httpClient *http.Client
 	limiter    *rate.Limiter
 
-	// Simple in-memory cache
-	cache      map[string]cacheEntry
-	cacheMu    sync.RWMutex
+	// Cache
+	cache      *cache.Cache
 	cacheTTL   time.Duration
-}
-
-type cacheEntry struct {
-	data      interface{}
-	expiresAt time.Time
 }
 
 // ClientOption is a function that configures the client.
@@ -71,7 +66,7 @@ func NewClient(apiKey string, opts ...ClientOption) (*Client, error) {
 		},
 		// Default: 5 requests per minute (free tier)
 		limiter:  rate.NewLimiter(rate.Every(12*time.Second), 1),
-		cache:    make(map[string]cacheEntry),
+		cache:    cache.New(),
 		cacheTTL: 5 * time.Minute,
 	}
 
@@ -137,14 +132,11 @@ func (c *Client) ExecuteRequestRaw(ctx context.Context, params map[string]string
 // ExecuteRequestCached performs a cached request.
 func (c *Client) ExecuteRequestCached(ctx context.Context, cacheKey string, params map[string]string, target interface{}) error {
 	// Check cache first
-	c.cacheMu.RLock()
-	if entry, ok := c.cache[cacheKey]; ok && time.Now().Before(entry.expiresAt) {
-		c.cacheMu.RUnlock()
-		// Copy cached data to target using JSON marshaling
-		data, _ := json.Marshal(entry.data)
+	if val, found := c.cache.Get(cacheKey); found {
+		// Copy cached data to target using JSON marshaling (deep copy)
+		data, _ := json.Marshal(val)
 		return json.Unmarshal(data, target)
 	}
-	c.cacheMu.RUnlock()
 
 	// Execute request
 	if err := c.ExecuteRequest(ctx, params, target); err != nil {
@@ -152,19 +144,12 @@ func (c *Client) ExecuteRequestCached(ctx context.Context, cacheKey string, para
 	}
 
 	// Store in cache
-	c.cacheMu.Lock()
-	c.cache[cacheKey] = cacheEntry{
-		data:      target,
-		expiresAt: time.Now().Add(c.cacheTTL),
-	}
-	c.cacheMu.Unlock()
+	c.cache.Set(cacheKey, target, c.cacheTTL)
 
 	return nil
 }
 
 // ClearCache clears the in-memory cache.
 func (c *Client) ClearCache() {
-	c.cacheMu.Lock()
-	c.cache = make(map[string]cacheEntry)
-	c.cacheMu.Unlock()
+	c.cache.Clear()
 }

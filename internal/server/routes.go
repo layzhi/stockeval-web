@@ -24,8 +24,12 @@ func (s *Server) RegisterRoutes() http.Handler {
 		AllowMethods:     []string{"GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"},
 		AllowHeaders:     []string{"Accept", "Authorization", "Content-Type"},
 		AllowCredentials: true,
-		ExposeHeaders:    []string{"Content-Length"},
+		ExposeHeaders:    []string{"Content-Length", "X-Request-ID"},
 	}))
+
+	// Observability Middleware
+	r.Use(RequestID())
+	r.Use(RequestLogger())
 
 	r.GET("/", s.HelloWorldHandler)
 	r.GET("/health", s.healthHandler)

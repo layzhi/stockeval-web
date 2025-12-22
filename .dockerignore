@@ -1,0 +1,23 @@
+# Git
+.git
+.gitignore
+
+# Go
+bin/
+main
+*.exe
+*.test
+vendor/
+
+# Node
+node_modules/
+frontend/node_modules/
+frontend/dist/
+frontend/.env
+npm-debug.log
+
+# App
+.env
+.DS_Store
+.idea/
+.vscode/

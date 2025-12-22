@@ -13,6 +13,24 @@ export interface YahooCandle {
 export interface YahooHistory {
   symbol: string;
   candles: YahooCandle[];
+  note?: string;
+}
+
+export interface YahooQuote {
+    symbol: string;
+    price: number;
+    change: number;
+    change_percent: number;
+    volume: number;
+    prev_close: number;
+    open: number;
+    high: number;
+    low: number;
+    market_cap: number;
+    pe: number;
+    eps: number;
+    fifty_two_high: number;
+    fifty_two_low: number;
 }
 
 export const fetchYahooHistory = async (
@@ -26,4 +44,12 @@ export const fetchYahooHistory = async (
      throw new Error(error.error || `Error fetching Yahoo data: ${response.statusText}`);
   }
   return response.json();
+};
+
+export const fetchYahooQuote = async (symbol: string): Promise<YahooQuote> => {
+   const response = await fetch(`${API_BASE_URL}/api/yahoo/quote/${symbol}`);
+   if (!response.ok) {
+        throw new Error(`Error fetching Yahoo quote: ${response.statusText}`);
+   }
+   return response.json();
 };
